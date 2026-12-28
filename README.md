@@ -83,15 +83,16 @@ Open the address that Vite prints. It forwards `/api` to the API at `http://loca
 | `dev` | Development | `nutria-dev` |
 | `main` | Production | `nutria-prod` |
 
-Pull requests run the tests and report the code coverage in the summary of the run (`ci.yml`). A push to `dev` or `main` builds the image and deploys it, without running the tests again (`cd.yml`), so changes should arrive through pull requests. GitHub signs in to Azure without a password, through a federated credential for each branch. The deploy is skipped until these repository variables exist:
+Pull requests run the tests and report the code coverage in the summary of the run (`ci.yml`). A push to `dev` or `main` runs them again and, if they pass, builds the image, stores it in the GitHub container registry (`ghcr.io`), and deploys it (`cd.yml`). GitHub signs in to Azure without a password, through a federated credential for each branch. Each branch stops after the image until the variables of its environment exist in the repository:
 
 | Variable | Value |
 |---|---|
 | `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Azure account |
 | `AZURE_CLIENT_ID_DEV`, `AZURE_CLIENT_ID_PROD` | Identity that deploys to each environment |
-| `AZURE_REGISTRY` | Name of the Azure Container Registry, shared by both |
 
-`docker build -t nutria .` builds one image with the API and the web app, listening on port 8080 behind an HTTPS proxy. Each container app needs these environment variables:
+`docker build -t nutria .` builds one image with the API and the web app, listening on port 8080 behind an HTTPS proxy. Each container app downloads the image with a GitHub personal access token (classic) that has only the `read:packages` scope. Renew it before it expires, or the app cannot download the image.
+
+Each container app needs these environment variables:
 
 | Variable | Value |
 |---|---|

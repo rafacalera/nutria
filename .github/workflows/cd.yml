@@ -7,34 +7,48 @@ on:
 # One run at a time per branch, so that an older commit never replaces a newer one.
 concurrency: cd-${{ github.ref_name }}
 
-permissions:
-  contents: read
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
 
 jobs:
-  deploy:
-    if: vars.AZURE_REGISTRY != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  tests:
+    uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
+
+  image:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and push the image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker build --tag "$IMAGE" .
+          docker push "$IMAGE"
+
+  deploy:
+    needs: image
+    if: github.ref_name == 'main' && vars.AZURE_CLIENT_ID_PROD != '' || github.ref_name == 'dev' && vars.AZURE_CLIENT_ID_DEV != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
       id-token: write
     env:
       APP: ${{ github.ref_name == 'main' && 'nutria-prod' || 'nutria-dev' }}
-      REGISTRY: ${{ vars.AZURE_REGISTRY }}
-      IMAGE: ${{ vars.AZURE_REGISTRY }}.azurecr.io/nutria:${{ github.sha }}
       AZURE_EXTENSION_USE_DYNAMIC_INSTALL: yes_without_prompt
     steps:
-      - uses: actions/checkout@v7
       - uses: azure/login@v3
         with:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           client-id: ${{ github.ref_name == 'main' && vars.AZURE_CLIENT_ID_PROD || vars.AZURE_CLIENT_ID_DEV }}
-      - name: Build and push the image
-        run: |
-          az acr login --name "$REGISTRY"
-          docker build --tag "$IMAGE" .
-          docker push "$IMAGE"
       - name: Deploy
         run: az containerapp update --name "$APP" --resource-group "$APP" --image "$IMAGE" --output none
       - name: Wait until the new version is ready
