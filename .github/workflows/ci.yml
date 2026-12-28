@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: nutria
+          POSTGRES_PASSWORD: nutria
+          POSTGRES_DB: nutria_tests
+        ports:
+          - 5433:5432
+        options: --health-cmd "pg_isready -U nutria -d nutria_tests" --health-interval 2s --health-retries 15
+    defaults:
+      run:
+        working-directory: src/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: >
+          dotnet test --results-directory TestResults
+          --coverage --coverage-output-format cobertura --coverage-output coverage.xml
+      - name: Report the coverage
+        run: |
+          {
+            echo "### API coverage"
+            echo "| Project | Lines | Branches |"
+            echo "|---|---|---|"
+            awk -F'"' '/<package / { printf "| %s | %.1f%% | %.1f%% |\n", $8, $2 * 100, $4 * 100 }' TestResults/coverage.xml
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test -- --coverage
+      - name: Report the coverage
+        run: |
+          {
+            echo "### Web coverage"
+            echo "| Lines | Branches |"
+            echo "|---|---|"
+            node -p 'const { lines, branches } = require("./coverage/coverage-summary.json").total; `| ${lines.pct}% | ${branches.pct}% |`'
+          } >> "$GITHUB_STEP_SUMMARY"

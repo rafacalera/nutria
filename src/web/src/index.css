@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", sans-serif;
+  --font-sans: "Instrument Sans Variable", sans-serif;
+
+  --color-mango: #ffc02e;
+  --color-beet: #a3154f;
+  --color-beet-dark: #7d0e3b;
+  --color-beet-soft: #f3e6ee;
+  --color-eggplant: #2b1030;
+  --color-eggplant-soft: #d9cbe0;
+  --color-water: #1d5fc4;
+  --color-water-dark: #17488f;
+  --color-water-soft: #e4eefc;
+  --color-leaf: #2f6b3a;
+  --color-leaf-soft: #e3f0e5;
+  --color-dish: #f5f2f7;
+  --color-panel: #f7f0f5;
+  --color-line: #ddd5e2;
+  --color-line-strong: #cfc4d5;
+  --color-muted: #6a5870;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-base text-eggplant;
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-bold tracking-tight;
+  }
+
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-water);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

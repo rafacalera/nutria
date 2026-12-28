@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Nutria.Adapters/Nutria.Adapters.csproj" />
+  <Project Path="Nutria.Api/Nutria.Api.csproj" />
+  <Project Path="Nutria.Application/Nutria.Application.csproj" />
+  <Project Path="Nutria.Tests/Nutria.Tests.csproj" />
+</Solution>

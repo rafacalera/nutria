@@ -1,0 +1,29 @@
+name: nutria
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: nutria-db
+    environment:
+      POSTGRES_USER: nutria
+      POSTGRES_PASSWORD: nutria
+      POSTGRES_DB: nutria
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - nutria-db-data:/var/lib/postgresql/data
+    configs:
+      - source: create-test-database
+        target: /docker-entrypoint-initdb.d/create-test-database.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutria -d nutria_tests"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+configs:
+  create-test-database:
+    content: CREATE DATABASE nutria_tests;
+
+volumes:
+  nutria-db-data:

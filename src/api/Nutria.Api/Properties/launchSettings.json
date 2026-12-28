@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Nutria.Api": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Local"
+      }
+    }
+  }
+}

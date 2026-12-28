@@ -1,0 +1,10 @@
+.git
+**/.env*
+**/bin
+**/obj
+**/TestResults
+**/node_modules
+**/dist
+**/appsettings.*.local.json
+**/appsettings.Local.json
+**/.vs
